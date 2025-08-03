@@ -1,0 +1,7 @@
+apiVersion: s3.services.k8s.aws/v1alpha1
+kind: Bucket
+metadata:
+  name: example-121test
+  namespace: ack-system
+spec:
+  name: example-121test

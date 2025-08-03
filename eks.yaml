@@ -1,0 +1,91 @@
+---
+apiVersion: iam.services.k8s.aws/v1alpha1
+kind: Role
+metadata:
+  name: eks-cluster-role
+spec:
+  name: eks-cluster-role
+  policies:
+    - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+  assumeRolePolicyDocument: |
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "eks.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole"
+        }
+      ]
+    }
+
+---
+apiVersion: iam.services.k8s.aws/v1alpha1
+kind: Role
+metadata:
+  name: eks-nodegroup-role
+spec:
+  name: eks-nodegroup-role
+  policies:
+    - arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+    - arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+    - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+  assumeRolePolicyDocument: |
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "ec2.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole"
+        }
+      ]
+    }
+
+---
+apiVersion: eks.services.k8s.aws/v1alpha1
+kind: Cluster
+metadata:
+  name: ack-managedaws
+spec:
+  name: managedawseks
+  version: "1.32"
+  roleRef:
+    from:
+      name: eks-cluster-role
+  resourcesVPCConfig:
+    endpointPublicAccess: true
+    subnetRefs:
+      - from:
+          name: ack-public-subnet-1
+      - from:
+          name: ack-public-subnet-2
+
+---
+apiVersion: eks.services.k8s.aws/v1alpha1
+kind: Nodegroup
+metadata:
+  name: ack-managedaws-nodegroup
+spec:
+  name: managedawseks-ng
+  clusterRef: 
+    from:
+      name: ack-managedaws
+  nodeRoleRef:
+    from:
+      name: eks-nodegroup-role
+  subnetRefs:
+    - from:
+        name: ack-public-subnet-1
+    - from:
+        name: ack-public-subnet-2
+  scalingConfig:
+    minSize: 1
+    maxSize: 3
+    desiredSize: 2
+  instanceTypes:
+    - t3.medium

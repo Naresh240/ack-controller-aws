@@ -1,0 +1,102 @@
+---
+apiVersion: ec2.services.k8s.aws/v1alpha1
+kind: VPC
+metadata:
+  name: ack-vpc
+spec:
+  cidrBlocks: 
+  - 10.0.0.0/16
+  enableDNSSupport: true
+  enableDNSHostnames: true
+  tags:
+    - key: Name
+      value: ack-vpc
+    - key: kubernetes.io/cluster/managedawseks
+      value: shared
+    - key: kubernetes.io/role/elb
+      value: "1"
+  
+---
+apiVersion: ec2.services.k8s.aws/v1alpha1
+kind: Subnet
+metadata:
+  name: ack-public-subnet-1
+spec:
+  cidrBlock: 10.0.1.0/24
+  vpcRef:
+    from:
+      name: ack-vpc
+  availabilityZone: us-east-1a
+  mapPublicIPOnLaunch: true
+  routeTableRefs:
+    - from:
+        name: ack-route-table
+  tags:
+    - key: Name
+      value: ack-public-subnet-1
+    - key: kubernetes.io/cluster/managedawseks
+      value: shared
+    - key: kubernetes.io/role/elb
+      value: "1"      
+
+---
+apiVersion: ec2.services.k8s.aws/v1alpha1
+kind: Subnet
+metadata:
+  name: ack-public-subnet-2
+spec:
+  cidrBlock: 10.0.2.0/24
+  vpcRef:
+    from:
+      name: ack-vpc
+  availabilityZone: us-east-1b
+  mapPublicIPOnLaunch: true
+  routeTableRefs:
+    - from:
+        name: ack-route-table
+  tags:
+    - key: Name
+      value: ack-public-subnet-2
+    - key: kubernetes.io/cluster/managedawseks
+      value: shared
+    - key: kubernetes.io/role/elb
+      value: "1"      
+
+---
+apiVersion: ec2.services.k8s.aws/v1alpha1
+kind: InternetGateway
+metadata:
+  name: ack-igw
+spec:
+  vpcRef:
+    from:
+      name: ack-vpc
+  tags:
+    - key: Name
+      value: ack-igw
+    - key: kubernetes.io/cluster/managedawseks
+      value: shared
+    - key: kubernetes.io/role/elb
+      value: "1"      
+
+---
+apiVersion: ec2.services.k8s.aws/v1alpha1
+kind: RouteTable
+metadata:
+  name: ack-route-table
+spec:
+  vpcRef:
+    from:
+      name: ack-vpc
+  routes:
+    - destinationCIDRBlock: 0.0.0.0/0
+      gatewayRef:
+        from:
+          name: ack-igw
+  tags:
+    - key: Name
+      value: ack-route-table
+    - key: kubernetes.io/cluster/managedawseks
+      value: shared
+    - key: kubernetes.io/role/elb
+      value: "1"      
